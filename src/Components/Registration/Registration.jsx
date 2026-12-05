@@ -6,7 +6,7 @@ function Registration(){
     const [password, setPassword] = useState("")
 
     function register(event){
-        event.preventDefault(); //By default sumbitting a form refreshses the page which prevents the redirection to login. Adding this makes the browser redirect to /login on submit but ONLY when i didn't fill in any credentails because i didn't have a parameter for the event argument which prevented the .preventDefault() method because i used it on a event that didn't exist.
+        event.preventDefault(); //By default sumbitting a form refreshses the page which prevents the redirection to login. Adding this makes the browser redirect to /login on submit but it only worked when i didn't fill in any credentails because i didn't have a parameter for the event argument which prevented the .preventDefault() method because i used it on a event that didn't exist.
 
 
         if (password == "" || username == ""){
