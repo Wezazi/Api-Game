@@ -36,7 +36,10 @@ function Game(){
 
             let entriesPerPage = result.items.length //amount of objects returned per page
             let entries = result.total; //total amount of wanted objects
-            setTotalPages(Math.ceil(entries / entriesPerPage)); //Math.ceil() rounds up to the next whole number, so that the last page will count as a page even if it has less than 20 entries
+            let availablePages = Math.ceil(entries / entriesPerPage)
+            setTotalPages(availablePages); //Math.ceil() rounds up to the next whole number, so that the last page will count as a page even if it has less than 20 entries
+       
+            return availablePages 
         }
         catch (error){
             console.error(error.message);
@@ -44,33 +47,41 @@ function Game(){
     }
 
     async function getData(parameter = "no arguments") {
+        
+        let availablePages = totalPages;
 
         if (!totalPages){
-            await preflight();
+            availablePages = await preflight();
         }
+        //My browser kept sending a request to a seperate page every time i pressed the button, there were 2 reasons for this:
+        //1.My getData() parameter was set to "no argument" by default and my if statement further down gets triggered if the default function parameter gets changed: parameter != "no argument". I was confused because i never sent an argument but clicking the button automatically sent the click event as an argument to the function. We can solve this by changing the onclick from onClick={getData} to onClick={() => getData()} this will prevent it from sending an argument in the function call
+        //2 When !otalPage it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function 
+        
 
 
         function selectPage(){
             while (true){
                 let randomPage = Math.floor(Math.random() * totalPages) + 1;
                 if (!pageBlacklist.includes(randomPage)){
-                    let currentPage = randomPage
-                    setPage(currentPage)
-                    setPageBlacklist(previousPages => [...previousPages, currentPage])
-                    break
+                    let currentPage = randomPage;
+                    setPage(currentPage);
+                    setPageBlacklist(previousPages => [...previousPages, currentPage]);
+                    return currentPage;
                 }
             }
         }
 
-
         
+        //My browser kept using undefined url query string even though i used setPage, This happens is because it uses the previous page value, to solve this i define currentpage as page and overwrite by returning a updated value from the function if it's called
+        let currentPage = page;
+
 
         if (!page || parameter != "no arguments"){
-            selectPage();
+            currentPage = selectPage();
         }
 
         
-        url = `https://api.fbi.gov/wanted/v1/list?page=${page}`;
+        url = `https://api.fbi.gov/wanted/v1/list?page=${currentPage}`;
 
         try {
             const response = await fetch(url);
@@ -85,36 +96,20 @@ function Game(){
 
             function select(){
 
-                let number;
-                
-                while (true){
+                const matches = result.items.filter((object) => {
+                    return !uidBlacklist.includes(object.uid) && object.aliases //returns a new array with all objects that matches these two condition
+                });
 
-                    let entriesInCurrentPage = result.items.length;
-                    let randomIndex = Math.floor(Math.random() * entriesInCurrentPage);
-
-                    let uid = result.items[randomIndex].uid //just realized that block scope just means that the variable can't be reached outside of the closest pair of surrounding curly braces {}, you can't reach this variable from the select function
-                    
-
-                    //i noticed that i kept getting the same 20 people, that's because i didn't specify page in the api request, it would be boring if the user always got the same page when they start a new session so i need to make the pages random, we know that each page contains 20 people so shouldn't be hard to implement something
-                    //I also need to handle cases where none of the people in the page match the condition to get displayed
-                    
-                    //to prevent user to get the same results in the same session
-                    if (!uidBlacklist.includes(uid)){
-
-
-                        //Noticed that missing posters didn't contain aliases so i will use that to exclude them from the game out of respect
-                        if(result.items[randomIndex].aliases){
-                            number = randomIndex;
-                            setUidBlacklist(previousUids => [...previousUids, uid]) //Sets a list with all previous list values + the new list value
-                            break
-                        }
-
-                    }
-
+                if (matches.length == 0){ //An empty list is not falsey so you can't do !matches as condition
+                    getData("generate a new page")
+                    return; //otherwise it will continue after calling the getData() functin and therefore tries to select a person from an empty list
                 }
 
-                let object = result.items[number]
-                setPerson(object);
+                let randomIndex = Math.floor(Math.random() * matches.length);
+                let selectedPerson = matches[randomIndex];
+
+                setUidBlacklist(previousUids => [...previousUids, selectedPerson.uid])
+                setPerson(selectedPerson);
             }
 
             
@@ -132,7 +127,7 @@ function Game(){
     return(
         <>
             <div className='buttonContainer'>
-                <button onClick={getData}>get data</button>
+                <button onClick={() => getData()}>get data</button>
             </div>
 
             {person &&(
