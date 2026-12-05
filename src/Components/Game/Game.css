@@ -1,0 +1,3 @@
+/*I don't use @import "tailwindcss"; because it includes preflight which changes the default css*/
+@import "tailwindcss/theme";
+@import "tailwindcss/utilities";
