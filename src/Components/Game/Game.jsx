@@ -16,6 +16,7 @@ function Game(){
     const [person, setPerson] = useState(null);
     const [generated, setGenerated] = useState(false);
 
+    let blacklist = [];
 
     async function getData() {
         const url = "https://api.fbi.gov/wanted/v1/list";
@@ -27,18 +28,43 @@ function Game(){
             }
 
             setGenerated(true);
-
             const result = await response.json();
             console.log(result);
+
+            select(); //yes, you can call a function before creating it
+
+            function select(){
+
+                let number;
+                while (true){
+                    //the amount of results will probably change in the future so best to not hardcode the amount
+                    //let amount = result.total //total is total amount of records in the fbi database, not total objects returned by my request
+                    
+                    let amount = result.total
+                    let randomNumber = Math.floor(Math.random() * amount) + 1;
+
+                    //to prevent user to get the same results in the same session
+                    if (!blacklist.includes(randomNumber)){
+                        number = randomNumber;
+                        blacklist.push(number)
+                        break
+                    }
+                }
+
+                console.log(result.items.length)
+                
+
+
+            }
+
+            
         } 
+
         catch (error) {
             console.error(error.message);
         }
     }
 
-    function select(){
-        previous
-    }
 
     return(
         <>
