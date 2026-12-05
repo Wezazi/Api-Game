@@ -19,10 +19,11 @@ function Game(){
     //I will create a useState variable for the page to make it unaffected by rerenders
     const [page, setPage] = useState(null); 
 
-    //The uids are very long so i can append pages to the same blacklist but I'll make a seperate useState variable just to be safe
+    //The uids are very long so i can append pages to the uidblacklist but I'll make a seperate useState variable just to be safe
     const [pageBlacklist, setPageBlacklist] = useState([]) 
 
     const [person, setPerson] = useState(null);
+    const [civilian, setCivilian] = useState(null);
 
     let url = "https://api.fbi.gov/wanted/v1/list";
 
@@ -55,7 +56,7 @@ function Game(){
         }
         //My browser kept sending a request to a seperate page every time i pressed the button, there were 2 reasons for this:
         //1.My getData() parameter was set to "no argument" by default and my if statement further down gets triggered if the default function parameter gets changed: parameter != "no argument". I was confused because i never sent an argument but clicking the button automatically sent the click event as an argument to the function. We can solve this by changing the onclick from onClick={getData} to onClick={() => getData()} this will prevent it from sending an argument in the function call
-        //2 When !otalPage it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function 
+        //2 When this condition is triggered: !totalPage, it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function instead of trying to get it from the useState variable
         
 
 
@@ -69,6 +70,7 @@ function Game(){
                     return currentPage;
                 }
             }
+            //If the user manages to go through all pages, their browser will freeze. Im too lazy to rewrite the function just to output a meessage when they have gone through all pages
         }
 
         
@@ -84,12 +86,12 @@ function Game(){
         url = `https://api.fbi.gov/wanted/v1/list?page=${currentPage}`;
 
         try {
-            const response = await fetch(url);
+            let response = await fetch(url);
             if (!response.ok) {
                 throw new Error(`Response status: ${response.status}`);
             }
 
-            const result = await response.json();
+            let result = await response.json();
             console.log(result);
 
             select(); //yes, you can call a function before creating it
@@ -102,7 +104,7 @@ function Game(){
 
                 if (matches.length == 0){ //An empty list is not falsey so you can't do !matches as condition
                     getData("generate a new page")
-                    return; //otherwise it will continue after calling the getData() functin and therefore tries to select a person from an empty list
+                    return; //without this return statement it will continue after calling the getData() function and therefore tries to select a person from an empty list
                 }
 
                 let randomIndex = Math.floor(Math.random() * matches.length);
@@ -112,8 +114,14 @@ function Game(){
                 setPerson(selectedPerson);
             }
 
-            
-            //console.log(uidBlacklist) //This will log the values from the previous blacklist, move it outside the getData() function to log the current blacklist
+
+            url = "https://randomuser.me/api";
+            response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`Response status: ${response.status}`);
+            }
+            let data = await response.json();
+            setCivilian(data.results[0])
 
         } 
         catch (error) {
@@ -121,20 +129,26 @@ function Game(){
         }
 
     }
-    console.log(uidBlacklist) //remember that the double console.log is because of strict mode, during release we would remove strict mode and it would stop running everything twice
+    
 
+
+
+    //If i have time, i should implement:
+    //1. something to indicate that the image is loading and not frozen, the api has rate limiting
+    
 
     return(
         <>
-            <div className='buttonContainer'>
-                <button onClick={() => getData()}>get data</button>
-            </div>
+            <div className='buttonContainer flex justify-center'>
+                <button onClick={() => getData()}>Next Image</button>
+            </div> <br />
 
-            {person &&(
-                <div className="container">
-                    <div className="personContainer">
-                        <p>Name: {person.aliases[0]}</p>
-
+            {person && civilian &&(
+                <div className="flex items-center justify-center"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY DEFAULT CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
+                    <div className="personContainer flex items-center justify-center flex-col">
+                        <img src={person.images[0].thumb} alt="Image not available"></img> {/*Using thumb instead of large or original size ensures that images from both sources look equally bad when enlarging, which eliminates a potential side channel*/}
+                        {/* <p>Aliases: {person.aliases.join(", ")}</p> */}
+                        <img src={civilian.picture.large} alt="Image not available"></img>
 
                     </div>
                 </div>

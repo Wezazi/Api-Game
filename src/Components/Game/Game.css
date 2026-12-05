@@ -1,3 +1,10 @@
 /*I don't use @import "tailwindcss"; because it includes preflight which changes the default css*/
 @import "tailwindcss/theme";
 @import "tailwindcss/utilities";
+
+/*https://nerdcave.com/tailwind-cheat-sheet so far i like tailwind much more than bootstrap because it's more similar to vanilla css*/
+.personContainer img {
+    width: 768px;
+    height: 761px;
+    object-fit: cover;
+}
