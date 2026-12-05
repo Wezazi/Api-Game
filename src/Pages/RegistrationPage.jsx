@@ -1,4 +1,3 @@
-
 import Registration from "../Components/Registration/Registration.jsx";
 
 function RegistrationF(){
