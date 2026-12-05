@@ -27,6 +27,8 @@ function Game(){
 
     let url = "https://api.fbi.gov/wanted/v1/list";
 
+    const [civilianOnRight, setcivilianOnRight] = useState(null);
+
     async function preflight(){
         try{
             const response = await fetch(url);
@@ -62,7 +64,7 @@ function Game(){
 
         function selectPage(){
             while (true){
-                let randomPage = Math.floor(Math.random() * totalPages) + 1;
+                let randomPage = Math.floor(Math.random() * availablePages) + 1;
                 if (!pageBlacklist.includes(randomPage)){
                     let currentPage = randomPage;
                     setPage(currentPage);
@@ -123,6 +125,17 @@ function Game(){
             let data = await response.json();
             setCivilian(data.results[0])
 
+            setcivilianOnRight(Math.random() < 0.5); //math.random returns a decimal between 0.0 to 0.9, the < operator checks if the number is smaller than 0.5 and returns true or false, it's the same as writing:
+            /*
+                let randomNumber = Math.random();
+                if (randomNumber < 0.5) {
+                    setFbiOnLeft(true);
+                } else {
+                    setFbiOnLeft(false);
+                }
+                so setcivilianOnRight has a ~50 percent chance of being set to true or false every button click
+            */
+            
         } 
         catch (error) {
             console.error(error.message);
@@ -134,7 +147,7 @@ function Game(){
 
 
     //If i have time, i should implement:
-    //1. something to indicate that the image is loading and not frozen, the api has rate limiting
+    //1. something to indicate that the image is loading and not frozen, the api has rate limiting, i should also prevent the civilian image from displaying while we wait for the fbi one to prevent a side channel
     
 
     return(
@@ -144,13 +157,28 @@ function Game(){
             </div> <br />
 
             {person && civilian &&(
-                <div className="flex items-center justify-center"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY DEFAULT CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
-                    <div className="personContainer flex items-center justify-center flex-col">
-                        <img src={person.images[0].thumb} alt="Image not available"></img> {/*Using thumb instead of large or original size ensures that images from both sources look equally bad when enlarging, which eliminates a potential side channel*/}
-                        {/* <p>Aliases: {person.aliases.join(", ")}</p> */}
-                        <img src={civilian.picture.large} alt="Image not available"></img>
+                <div className="flex items-center justify-center flex-col"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY DEFAULT CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
+                    <div className="personContainer flex items-center justify-center ">
+
+                        {civilianOnRight ? (
+                            <>
+
+                                <img src={person.images[0].thumb} alt="Image not available"></img> {/*Using thumb instead of large or original size ensures that images from both sources look equally bad when enlarging, which eliminates a potential side channel*/}
+                                <img src={civilian.picture.large} alt="Image not available"></img>
+
+                                
+                            </>
+                        ) : (
+                            <>
+                                <img src={civilian.picture.large} alt="Image not available"></img>
+                                <img src={person.images[0].thumb} alt="Image not available"></img>
+
+                            </>
+                        )}
+
 
                     </div>
+                    <h2>hello</h2>
                 </div>
             )}
         </>
