@@ -1,4 +1,4 @@
-import { use, useEffect, useState } from "react";
+import {useEffect, useState, useRef} from "react";
 import "./Game.css"
 
 function Game(){
@@ -9,13 +9,15 @@ function Game(){
         window.location.href="/registration";
     }
 
-    //https://www.fbi.gov/wanted/api
-    //https://interpol.api.bund.dev/
-    //i'm gonna try to implement the fbi api first, if i want to expand later i will add the interpol api too
 
     const [person, setPerson] = useState(null);
+    
 
-    let blacklist = [];
+    // I noticed that the blacklist didn't work, react rerenders a component everytime a state is change. setPerson(object); updates the state so react runs the game function again which redefines blacklist as a empty list
+    // There are two solutions to make blacklist keep its values during component rerenders, either i make the blacklist a useState component or i can use import useRef and type const blacklist = useRef([]); and console.log(blacklist.current); instead of console.log(blacklist); 
+    // useState is more intuative to me & we just learned how to update a html list while keeping previous values, i can apply that to updating a usestate list
+
+    const [blacklist, setBlacklist] = useState([]); 
 
     async function getData() {
         const url = "https://api.fbi.gov/wanted/v1/list";
@@ -42,16 +44,23 @@ function Game(){
                     let amount = result.items.length
                     let randomIndex = Math.floor(Math.random() * amount);
 
-                    let uid = result.items[randomIndex].uid 
+                    let uid = result.items[randomIndex].uid //just realized that block scope just means that the variable can't be reached outside of the closest pair of surrounding curly braces {}, you can't reach this variable from the select function
                     
-                    
-                    //just realized that block scope just means that the variable can't be reached outside of the closest pair of surrounding curly braces {}, you can't reach this variable from the select function
+
+                    //i noticed that i kept getting the same 20 people, that's because i didn't specify page in the api request, it would be boring if the user always got the same page when they start a new session so i need to make the pages random, we know that each page contains 20 people so shouldn't be hard to implement something
+                    //I also need to handle cases where none of the people in the page match the condition to get displayed
                     
                     //to prevent user to get the same results in the same session
                     if (!blacklist.includes(uid)){
-                        number = randomIndex;
-                        blacklist.push(uid)
-                        break
+
+                        //Noticed that missing posters didn't contain aliases so i will use that to exclude them from the game out of respect
+                        if(result.items[randomIndex].aliases){
+                            number = randomIndex;
+
+                            setBlacklist(previousUids => [...previousUids, uid]) //Sets a list with all previous list values + the new list value
+                            break
+                        }
+
                     }
 
                 }
@@ -61,12 +70,16 @@ function Game(){
             }
 
             
-        } 
+            //console.log(blacklist) //This will log the values from the previous blacklist, move it outside the getData() function to log the current blacklist
 
+        } 
         catch (error) {
             console.error(error.message);
         }
+
     }
+    console.log(blacklist) //remember that the double console.log is because of strict mode, during release we would remove strict mode and it would stop running everything twice
+
 
 
     return(
@@ -78,7 +91,9 @@ function Game(){
             {person &&(
                 <div className="container">
                     <div className="personContainer">
-                        <p>name</p>
+                        <p>Name: {person.aliases[0]}</p>
+
+
                     </div>
                 </div>
             )}
