@@ -1,5 +1,6 @@
 import {useEffect, useState, useRef} from "react";
-import "./Game.css"
+import "./Game.css";
+import loadingGif from "../../assets/loading.gif";
 
 function Game(){
     const storedUsername = localStorage.getItem("username");
@@ -24,11 +25,14 @@ function Game(){
     const [person, setPerson] = useState(null);
     const [civilian, setCivilian] = useState(null);
 
+    
+
     let url = "https://api.fbi.gov/wanted/v1/list";
 
     const [civilianOnRight, setcivilianOnRight] = useState(null);
 
-    const [imagesReady, setImagesReady] = useState(false);
+    const [images, setImages] = useState(null);
+
 
     async function preflight(){
         try{
@@ -51,6 +55,8 @@ function Game(){
     }
 
     async function getData(parameter = "no arguments") {
+
+        setImages(null);
         
         let availablePages = totalPages;
 
@@ -93,11 +99,10 @@ function Game(){
             }
 
             let result = await response.json();
-            console.log(result);
 
-            select();
+            let selectedFbi = selectFbi();
 
-            function select(){
+            function selectFbi(){
 
                 const matches = result.items.filter((object) => {
                     return !uidBlacklist.includes(object.uid) && object.aliases //returns a new array with all objects that matches these two condition
@@ -112,7 +117,7 @@ function Game(){
                 let selectedPerson = matches[randomIndex];
 
                 setUidBlacklist(previousUids => [...previousUids, selectedPerson.uid])
-                setPerson(selectedPerson);
+                return selectedPerson;
             }
 
 
@@ -122,14 +127,58 @@ function Game(){
                 throw new Error(`Response status: ${response.status}`);
             }
             let data = await response.json();
-            setCivilian(data.results[0])
-
+            let selectedCivilian = data.results[0];
+        
             setcivilianOnRight(Math.random() < 0.5);
             
+            let fbiImage = selectedFbi.images[0].thumb
+            let civilianImage = selectedCivilian.picture.large
+
+
+
+            function preloadImage(src){
+
+                
+                const img = new Image() //creates a new image element
+
+                
+                return new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+
+                    img.src = src; //putting this inside the promise instead of after const img to prevent the promise from missing the onload event because the source might load before the promise is created
+                    //I was worried that the image might be resolved as loaded before i add the image source but i verified that an image doesn't count as loaded without a src value //https://www.w3schools.com/jsref/tryit.asp?filename=tryjsref_img_onload
+                });
+
+            }
+
+            async function loadImages(fbi, civilian){
+
+                try{
+                    await Promise.all(
+                        [preloadImage(fbi), preloadImage(civilian)]
+                    )
+
+                    //i don't need to use .then because im using await so errors will be caught by catch and everything i write after the await promise applies to a resolved scenario
+                    setImages([fbi, civilian]);
+
+
+                }
+                catch (error){
+                    console.log(`loading images failed: ${error}`);
+                }
+
+            }
+
+            //don't need to await the function, i can just launch it
+            loadImages(fbiImage, civilianImage);
+
+
         } 
         catch (error) {
             console.error(error.message);
         }
+
 
     }
     
@@ -142,6 +191,8 @@ function Game(){
     //If i have time, i should implement:
     //1. something to indicate that the image is loading and not frozen, the api has rate limiting, i should also prevent the civilian image from displaying while we wait for the fbi one to prevent a side channel
     //Not sure how to do this though, i'm not sure if it's posibble to await non fetch requests,
+
+    //2.Clean up the code and segment it because even i'm starting to get confused by it
     
 
     return(
@@ -150,24 +201,24 @@ function Game(){
                 <button onClick={() => getData()}>Next Images</button>
             </div> <br />
 
-            <h1>Guess who is on the FBI most wanted list</h1>
-
-            {person && civilian &&(
+            {images ? (
+                
                 <div className="flex items-center justify-center flex-col"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY VANILLA CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
+                    <h1>Guess who is on the FBI most wanted list</h1>
                     <div className="personContainer flex items-center justify-center ">
 
                         {civilianOnRight ? (
                             <>
 
-                                <img src={person.images[0].thumb} alt="Image not available"></img> {/*Using thumb instead of large or original size ensures that images from both sources look equally bad when enlarging, which eliminates a potential side channel*/}
-                                <img src={civilian.picture.large} alt="Image not available"></img>
+                                <img src={images[0]} alt="Image not available"></img> {/*Using thumb instead of large or original size ensures that images from both sources look equally bad when enlarging, which eliminates a potential side channel*/}
+                                <img src={images[1]} alt="Image not available"></img>
 
                                 
                             </>
                         ) : (
                             <>
-                                <img src={civilian.picture.large} alt="Image not available"></img>
-                                <img src={person.images[0].thumb} alt="Image not available"></img>
+                                <img src={images[1]} alt="Image not available"></img>
+                                <img src={images[0]} alt="Image not available"></img>
 
                             </>
                         )}
@@ -189,6 +240,11 @@ function Game(){
                     </form>
 
                     <h2>hello</h2>
+                </div>
+            ):(
+                <div className="personContainer flex items-center justify-center flex-col ">
+                    <h1>Loading Images (It can take a while, i don't control the loading time)</h1>
+                    <img src={loadingGif} alt="loading"></img>
                 </div>
             )}
         </>
