@@ -32,6 +32,7 @@ function Game(){
     const [civilianOnRight, setcivilianOnRight] = useState(null);
 
     const [images, setImages] = useState(null);
+    const [gameStarted, setGameStarted] = useState(false);
 
 
     async function preflight(){
@@ -56,6 +57,8 @@ function Game(){
 
     async function getData(parameter = "no arguments") {
 
+        
+        setGameStarted(true);
         setImages(null);
         
         let availablePages = totalPages;
@@ -166,6 +169,7 @@ function Game(){
                 }
                 catch (error){
                     console.log(`loading images failed: ${error}`);
+                    setImages([null, null]);  //This will output image not available on both images even if only image is unavailable but not a big deal tbh, there is no reason to display only 1 image
                 }
 
             }
@@ -189,16 +193,23 @@ function Game(){
 
 
     //If i have time, i should implement:
-    //1. something to indicate that the image is loading and not frozen, the api has rate limiting, i should also prevent the civilian image from displaying while we wait for the fbi one to prevent a side channel
-    //Not sure how to do this though, i'm not sure if it's posibble to await non fetch requests,
-
+    //1.make sure that when the images fail to load, it shouldn't affect the users points
     //2.Clean up the code and segment it because even i'm starting to get confused by it
+    //3.Make a blacklist for the civilians
+    //4.add additional sources for civilians to make the image types different
+    //5.Figure out if i can do anything to fix the horibble fbi image loading times
+    //6. Add css, maybe i should just use bootstrap for the game to save time, can i use both bootstrap and tailwind or do i need to remove all my current css to use bootstrap?
     
 
     return(
         <>
+
             <div className='buttonContainer flex justify-center'>
-                <button onClick={() => getData()}>Next Images</button>
+                {gameStarted ?(
+                    <button onClick={() => getData()}>Next Images</button>
+                ): (
+                    <button onClick={() => getData()}>Start Game</button>
+                )}
             </div> <br />
 
             {images ? (
@@ -217,8 +228,8 @@ function Game(){
                             </>
                         ) : (
                             <>
-                                <img src={images[1]} alt="Image not available"></img>
-                                <img src={images[0]} alt="Image not available"></img>
+                                <img src={images[1]} alt="Image not available, click next images"></img>
+                                <img src={images[0]} alt="Image not available, click next images"></img>
 
                             </>
                         )}
@@ -241,12 +252,13 @@ function Game(){
 
                     <h2>hello</h2>
                 </div>
-            ):(
+            ):(gameStarted &&(
                 <div className="personContainer flex items-center justify-center flex-col ">
                     <h1>Loading Images (It can take a while, i don't control the loading time)</h1>
                     <img src={loadingGif} alt="loading"></img>
                 </div>
-            )}
+            
+            ))}
         </>
     )
 }
