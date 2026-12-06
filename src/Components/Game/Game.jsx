@@ -5,7 +5,7 @@ function Game(){
     const storedUsername = localStorage.getItem("username");
     const storedPassword = localStorage.getItem("password");
 
-    if (!storedUsername || !storedPassword){ //Delete the entries from devtools to test this
+    if (!storedUsername || !storedPassword){ 
         window.location.href="/registration";
     }
 
@@ -16,10 +16,9 @@ function Game(){
     // useState is more intuative to me & we just learned how to update a html list while keeping previous values, i can apply that to updating a usestate list
     const [uidBlacklist, setUidBlacklist] = useState([]); 
 
-    //I will create a useState variable for the page to make it unaffected by rerenders
     const [page, setPage] = useState(null); 
 
-    //The uids are very long so i can append pages to the uidblacklist but I'll make a seperate useState variable just to be safe
+    
     const [pageBlacklist, setPageBlacklist] = useState([]) 
 
     const [person, setPerson] = useState(null);
@@ -29,6 +28,8 @@ function Game(){
 
     const [civilianOnRight, setcivilianOnRight] = useState(null);
 
+    const [imagesReady, setImagesReady] = useState(false);
+
     async function preflight(){
         try{
             const response = await fetch(url);
@@ -37,10 +38,10 @@ function Game(){
             }
             const result = await response.json();
 
-            let entriesPerPage = result.items.length //amount of objects returned per page
-            let entries = result.total; //total amount of wanted objects
+            let entriesPerPage = result.items.length
+            let entries = result.total; 
             let availablePages = Math.ceil(entries / entriesPerPage)
-            setTotalPages(availablePages); //Math.ceil() rounds up to the next whole number, so that the last page will count as a page even if it has less than 20 entries
+            setTotalPages(availablePages); 
        
             return availablePages 
         }
@@ -56,9 +57,9 @@ function Game(){
         if (!totalPages){
             availablePages = await preflight();
         }
-        //My browser kept sending a request to a seperate page every time i pressed the button, there were 2 reasons for this:
+        //My browser kept sending a request to a seperate page every time i pressed the button because:
         //1.My getData() parameter was set to "no argument" by default and my if statement further down gets triggered if the default function parameter gets changed: parameter != "no argument". I was confused because i never sent an argument but clicking the button automatically sent the click event as an argument to the function. We can solve this by changing the onclick from onClick={getData} to onClick={() => getData()} this will prevent it from sending an argument in the function call
-        //2 When this condition is triggered: !totalPage, it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function instead of trying to get it from the useState variable
+        //After fixing the problem describred above, i had a second problem, my requests always returned page 1, the reason is because this condition is triggered: !totalPage, it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function instead of trying to get it from the useState variable
         
 
 
@@ -72,11 +73,9 @@ function Game(){
                     return currentPage;
                 }
             }
-            //If the user manages to go through all pages, their browser will freeze. Im too lazy to rewrite the function just to output a meessage when they have gone through all pages
         }
 
         
-        //My browser kept using undefined url query string even though i used setPage, This happens is because it uses the previous page value, to solve this i define currentpage as page and overwrite by returning a updated value from the function if it's called
         let currentPage = page;
 
 
@@ -96,7 +95,7 @@ function Game(){
             let result = await response.json();
             console.log(result);
 
-            select(); //yes, you can call a function before creating it
+            select();
 
             function select(){
 
@@ -104,7 +103,7 @@ function Game(){
                     return !uidBlacklist.includes(object.uid) && object.aliases //returns a new array with all objects that matches these two condition
                 });
 
-                if (matches.length == 0){ //An empty list is not falsey so you can't do !matches as condition
+                if (matches.length == 0){
                     getData("generate a new page")
                     return; //without this return statement it will continue after calling the getData() function and therefore tries to select a person from an empty list
                 }
@@ -125,16 +124,7 @@ function Game(){
             let data = await response.json();
             setCivilian(data.results[0])
 
-            setcivilianOnRight(Math.random() < 0.5); //math.random returns a decimal between 0.0 to 0.9, the < operator checks if the number is smaller than 0.5 and returns true or false, it's the same as writing:
-            /*
-                let randomNumber = Math.random();
-                if (randomNumber < 0.5) {
-                    setFbiOnLeft(true);
-                } else {
-                    setFbiOnLeft(false);
-                }
-                so setcivilianOnRight has a ~50 percent chance of being set to true or false every button click
-            */
+            setcivilianOnRight(Math.random() < 0.5);
             
         } 
         catch (error) {
@@ -143,21 +133,27 @@ function Game(){
 
     }
     
+    function submitChoice(event){
+        event.preventDefault();
+    }
 
 
 
     //If i have time, i should implement:
     //1. something to indicate that the image is loading and not frozen, the api has rate limiting, i should also prevent the civilian image from displaying while we wait for the fbi one to prevent a side channel
+    //Not sure how to do this though, i'm not sure if it's posibble to await non fetch requests,
     
 
     return(
         <>
             <div className='buttonContainer flex justify-center'>
-                <button onClick={() => getData()}>Next Image</button>
+                <button onClick={() => getData()}>Next Images</button>
             </div> <br />
 
+            <h1>Guess who is on the FBI most wanted list</h1>
+
             {person && civilian &&(
-                <div className="flex items-center justify-center flex-col"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY DEFAULT CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
+                <div className="flex items-center justify-center flex-col"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY VANILLA CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
                     <div className="personContainer flex items-center justify-center ">
 
                         {civilianOnRight ? (
@@ -176,8 +172,22 @@ function Game(){
                             </>
                         )}
 
-
                     </div>
+                    
+                    <form onSubmit={submitChoice}>
+                        <label>
+                            <input type="radio" name="choice" value="option1"></input>
+                            Person on the left
+                        </label>
+
+                        <label>
+                            <input type="radio" name="choice" value="option2"></input>
+                            Person on the right
+                        </label>
+
+                        <button type="submit">Submit</button>
+                    </form>
+
                     <h2>hello</h2>
                 </div>
             )}

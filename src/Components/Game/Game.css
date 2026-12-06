@@ -8,3 +8,7 @@
     height: 761px;
     object-fit: cover;
 }
+
+h1, h2{
+    text-align: center;
+}
