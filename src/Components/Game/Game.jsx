@@ -19,198 +19,223 @@ function Game(){
 
     const [page, setPage] = useState(null); 
 
-    
     const [pageBlacklist, setPageBlacklist] = useState([]) 
-
-    const [person, setPerson] = useState(null);
-    const [civilian, setCivilian] = useState(null);
-
-    
-
-    let url = "https://api.fbi.gov/wanted/v1/list";
-
     const [civilianOnRight, setcivilianOnRight] = useState(null);
-
     const [images, setImages] = useState(null);
     const [gameStarted, setGameStarted] = useState(false);
+    const [score, setScore] = useState(0);
 
 
-    async function preflight(){
-        try{
-            const response = await fetch(url);
-            if (!response.ok) {
-                throw new Error(`Response status: ${response.status}`);
+    async function fbi(){
+
+        async function preflight(){
+            try{
+                const url = "https://api.fbi.gov/wanted/v1/list";
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`Response status: ${response.status}`);
+                }
+                const result = await response.json();
+
+                let entriesPerPage = result.items.length
+                let entries = result.total; 
+                let availablePages = Math.ceil(entries / entriesPerPage)
+                setTotalPages(availablePages); 
+        
+                return availablePages 
             }
-            const result = await response.json();
+            catch (error){
+                console.error(error.message);
+            }
+        }
 
-            let entriesPerPage = result.items.length
-            let entries = result.total; 
-            let availablePages = Math.ceil(entries / entriesPerPage)
-            setTotalPages(availablePages); 
-       
-            return availablePages 
+        async function getData(parameter = "no arguments") {
+
+            
+            let availablePages = totalPages;
+
+            if (!totalPages){
+                availablePages = await preflight();
+            }
+            //My browser kept sending a request to a seperate page every time i pressed the button because:
+            //1.My getData() parameter was set to "no argument" by default and my if statement further down gets triggered if the default function parameter gets changed: parameter != "no argument". I was confused because i never sent an argument but clicking the button automatically sent the click event as an argument to the function. We can solve this by changing the onclick from onClick={getData} to onClick={() => getData()} this will prevent it from sending an argument in the function call
+            //After fixing the problem describred above, i had a second problem, my requests always returned page 1, the reason is because this condition is triggered: !totalPage, it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function instead of trying to get it from the useState variable
+            
+            function selectPage(){
+                while (true){
+                    let randomPage = Math.floor(Math.random() * availablePages) + 1;
+                    if (!pageBlacklist.includes(randomPage)){
+                        let currentPage = randomPage;
+                        setPage(currentPage);
+                        setPageBlacklist(previousPages => [...previousPages, currentPage]);
+                        return currentPage;
+                    }
+                }
+            }
+
+            let currentPage = page;
+            if (!page || parameter != "no arguments"){
+                currentPage = selectPage();
+            }
+
+            const url = `https://api.fbi.gov/wanted/v1/list?page=${currentPage}`;
+
+            try{
+                let response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`Response status: ${response.status}`);
+                }
+
+                let result = await response.json();
+
+                function selectFbi(){
+
+                    const matches = result.items.filter((object) => {
+                        return !uidBlacklist.includes(object.uid) && object.aliases //returns a new array with all objects that matches these two condition
+                    });
+
+                    if (matches.length == 0){
+                        let selectedFbi = getData("generate a new page")
+                        return selectedFbi;
+                    }
+
+                    let randomIndex = Math.floor(Math.random() * matches.length);
+                    let selectedFbi = matches[randomIndex];
+
+                    setUidBlacklist(previousUids => [...previousUids, selectedFbi.uid])
+                    return selectedFbi;
+                }
+
+                let selectedFbi = selectFbi();
+                return selectedFbi;
+            }
+            catch (error) {
+                console.error(error.message);
+            }
         }
-        catch (error){
-            console.error(error.message);
-        }
+
+        //i can call a function before creating it but im calling it afterwards incase i forget about it next month, don't want to confuse future me
+        let selectedFbi = getData();
+        return selectedFbi;
     }
 
-    async function getData(parameter = "no arguments") {
 
-        
-        setGameStarted(true);
-        setImages(null);
-        
-        let availablePages = totalPages;
+    async function civilian() {
 
-        if (!totalPages){
-            availablePages = await preflight();
-        }
-        //My browser kept sending a request to a seperate page every time i pressed the button because:
-        //1.My getData() parameter was set to "no argument" by default and my if statement further down gets triggered if the default function parameter gets changed: parameter != "no argument". I was confused because i never sent an argument but clicking the button automatically sent the click event as an argument to the function. We can solve this by changing the onclick from onClick={getData} to onClick={() => getData()} this will prevent it from sending an argument in the function call
-        //After fixing the problem describred above, i had a second problem, my requests always returned page 1, the reason is because this condition is triggered: !totalPage, it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function instead of trying to get it from the useState variable
-        
-
-
-        function selectPage(){
-            while (true){
-                let randomPage = Math.floor(Math.random() * availablePages) + 1;
-                if (!pageBlacklist.includes(randomPage)){
-                    let currentPage = randomPage;
-                    setPage(currentPage);
-                    setPageBlacklist(previousPages => [...previousPages, currentPage]);
-                    return currentPage;
+        async function getData(){
+            try{
+                const url = "https://randomuser.me/api";
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`Response status: ${response.status}`);
                 }
-            }
-        }
-
-        
-        let currentPage = page;
-
-
-        if (!page || parameter != "no arguments"){
-            currentPage = selectPage();
-        }
-
-        
-        url = `https://api.fbi.gov/wanted/v1/list?page=${currentPage}`;
-
-        try {
-            let response = await fetch(url);
-            if (!response.ok) {
-                throw new Error(`Response status: ${response.status}`);
-            }
-
-            let result = await response.json();
-
-            let selectedFbi = selectFbi();
-
-            function selectFbi(){
-
-                const matches = result.items.filter((object) => {
-                    return !uidBlacklist.includes(object.uid) && object.aliases //returns a new array with all objects that matches these two condition
-                });
-
-                if (matches.length == 0){
-                    getData("generate a new page")
-                    return; //without this return statement it will continue after calling the getData() function and therefore tries to select a person from an empty list
-                }
-
-                let randomIndex = Math.floor(Math.random() * matches.length);
-                let selectedPerson = matches[randomIndex];
-
-                setUidBlacklist(previousUids => [...previousUids, selectedPerson.uid])
-                return selectedPerson;
-            }
-
-
-            url = "https://randomuser.me/api";
-            response = await fetch(url);
-            if (!response.ok) {
-                throw new Error(`Response status: ${response.status}`);
-            }
-            let data = await response.json();
-            let selectedCivilian = data.results[0];
-        
-            setcivilianOnRight(Math.random() < 0.5);
+                let data = await response.json();
+                let selectedCivilian = data.results[0];
+                return selectedCivilian;
             
-            let fbiImage = selectedFbi.images[0].thumb
-            let civilianImage = selectedCivilian.picture.large
-
-
-
-            function preloadImage(src){
-
-                
-                const img = new Image() //creates a new image element
-
-                
-                return new Promise((resolve, reject) => {
-                    img.onload = resolve;
-                    img.onerror = reject;
-
-                    img.src = src; //putting this inside the promise instead of after const img to prevent the promise from missing the onload event because the source might load before the promise is created
-                    //I was worried that the image might be resolved as loaded before i add the image source but i verified that an image doesn't count as loaded without a src value //https://www.w3schools.com/jsref/tryit.asp?filename=tryjsref_img_onload
-                });
-
             }
-
-            async function loadImages(fbi, civilian){
-
-                try{
-                    await Promise.all(
-                        [preloadImage(fbi), preloadImage(civilian)]
-                    )
-
-                    //i don't need to use .then because im using await so errors will be caught by catch and everything i write after the await promise applies to a resolved scenario
-                    setImages([fbi, civilian]);
-
-
-                }
-                catch (error){
-                    console.log(`loading images failed: ${error}`);
-                    setImages([null, null]);  //This will output image not available on both images even if only image is unavailable but not a big deal tbh, there is no reason to display only 1 image
-                }
-
+            catch (error){
+                console.log(`Civilian fetch failed: ${error}`);
             }
-
-            //don't need to await the function, i can just launch it
-            loadImages(fbiImage, civilianImage);
-
-
         } 
-        catch (error) {
-            console.error(error.message);
-        }
+        let selectedCivilian = await getData()
+        return selectedCivilian;
 
+    }
+
+    
+    function preloadImage(src){
+
+        const img = new Image() //creates a new image element
+
+        return new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+
+            img.src = src; //putting this inside the promise instead of after const img to prevent the promise from missing the onload event because the source might load before the promise is created
+            //I was worried that the image might be resolved as loaded before i add the image source but i verified that an image doesn't count as loaded without a src value //https://www.w3schools.com/jsref/tryit.asp?filename=tryjsref_img_onload
+        });
+
+    }
+
+    async function loadImages(fbi, civilian){
+
+        try{
+            await Promise.all(
+                [preloadImage(fbi), preloadImage(civilian)]
+            )
+
+            //i don't need to use .then because im using await so errors will be caught by catch and everything i write after the await promise applies to a resolved scenario
+            setImages([fbi, civilian]);
+
+
+        }
+        catch (error){
+            console.log(`loading images failed: ${error}`);
+            setImages([null, null]);  //This will output "image not available" on both images even if only image is unavailable but not a big deal tbh, there is no reason to display only 1 image
+            run(); //this will just run a new round if a image is unavailable, cons with this implementation is if images aren't available back to back, the user will think that only 1 image is taking this long to load
+            return;
+        }
 
     }
     
+    
+
+    async function run(){
+
+        setGameStarted(true);
+        setImages(null);
+
+        let selectedFbi = await fbi();
+        let selectedCivilian = await civilian();
+        setcivilianOnRight(Math.random() < 0.5);
+
+        let fbiImage = selectedFbi.images[0].thumb
+        let civilianImage = selectedCivilian.picture.large
+        loadImages(fbiImage, civilianImage)
+    }
+
+
+
     function submitChoice(event){
         event.preventDefault();
+
+        const choice = event.target.choice.value;
+
+        if (choice == "option 1" && civilianOnRight == true){
+            console.log("correct");
+            setScore(prevScore => prevScore + 1);
+        }
+        else if (choice == "option 2" && civilianOnRight == false){
+            console.log("correct");
+            setScore(prevScore => prevScore + 1);
+        }
+        else{
+            console.log("incorrect");
+            setScore(prevScore => prevScore - 1);
+        }
+        run()
+
     }
 
 
 
     //If i have time, i should implement:
-    //1.make sure that when the images fail to load, it shouldn't affect the users points
-    //2.Clean up the code and segment it because even i'm starting to get confused by it
     //3.Make a blacklist for the civilians
     //4.add additional sources for civilians to make the image types different
-    //5.Figure out if i can do anything to fix the horibble fbi image loading times
+    //5.Figure out if i can do anything to fix the horibble fbi image loading times (maybe i can fetch like 20 images when the user first starts the game so they only have to wait 1 time)
     //6. Add css, maybe i should just use bootstrap for the game to save time, can i use both bootstrap and tailwind or do i need to remove all my current css to use bootstrap?
-    
+    //7. FIGURE OUT HOW TO STOP VSCODE FROM INTERPRETING INDENTATION AS ABSOLUTELY POSITIONED WHEN COPYING CODE
 
     return(
         <>
 
             <div className='buttonContainer flex justify-center'>
-                {gameStarted ?(
-                    <button onClick={() => getData()}>Next Images</button>
-                ): (
-                    <button onClick={() => getData()}>Start Game</button>
+                {!gameStarted &&(
+                    <button onClick={() => run()}>Start Game</button>
                 )}
             </div> <br />
+            <h3>Current Score: {score}</h3>
 
             {images ? (
                 
@@ -238,23 +263,22 @@ function Game(){
                     
                     <form onSubmit={submitChoice}>
                         <label>
-                            <input type="radio" name="choice" value="option1"></input>
+                            <input type="radio" name="choice" value="option 1"></input>
                             Person on the left
                         </label>
 
                         <label>
-                            <input type="radio" name="choice" value="option2"></input>
+                            <input type="radio" name="choice" value="option 2"></input>
                             Person on the right
                         </label>
 
                         <button type="submit">Submit</button>
                     </form>
 
-                    <h2>hello</h2>
                 </div>
             ):(gameStarted &&(
                 <div className="personContainer flex items-center justify-center flex-col ">
-                    <h1>Loading Images (It can take a while, i don't control the loading time)</h1>
+                    <h1>Loading Images (It can take a while, i will try to implement a solution in the future)</h1>
                     <img src={loadingGif} alt="loading"></img>
                 </div>
             
