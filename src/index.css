@@ -1,0 +1,60 @@
+
+body{
+    background-color: #ff003c; 
+}
+
+label{
+    color:white
+}
+
+.cyber-nav{
+    z-index:100;
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    padding:10px;
+    flex-wrap: wrap;
+}
+
+.cyber-nav__links{
+    display:flex;
+    gap:20px;
+    list-style:none;
+    flex-wrap: wrap;
+}
+
+.cyber-nav__link{
+    font-weight:600;
+    letter-spacing:2.4px;
+    text-decoration:none;
+    text-transform:uppercase;
+    color:black;
+    
+}
+
+.cyber-nav__link:hover, .current:hover{
+    color:red;
+}
+
+.cyber-nav-wrapper{
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    width: 100%;
+}
+
+.orbitron-font{
+  font-family: "Orbitron", sans-serif;
+  font-optical-sizing: auto;
+  font-weight:800;
+  font-style: normal;
+}
+
+.current{
+    font-weight:800;
+    text-decoration:none;
+    text-transform:uppercase;
+    color: black;
+    margin-left:30px;
+    font-size:50px;
+}

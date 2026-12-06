@@ -12,3 +12,6 @@
 h1, h2, h3{
     text-align: center;
 }
+
+/*don't have time to create advanced css, if i want to add more css i should combine with prebuilt components. I think tailwind has a paid plan for reactive premade css components, might be worth looking into later. found a open source one https://prebuiltui.com/components */
+/*I'll use the navbar from my previous project to save time. I'll just modify it a bit to match the theme*/

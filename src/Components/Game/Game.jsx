@@ -174,7 +174,7 @@ function Game(){
             console.log(`loading images failed: ${error}`);
             setImages([null, null]);  //This will output "image not available" on both images even if only image is unavailable but not a big deal tbh, there is no reason to display only 1 image
             run(); //this will just run a new round if a image is unavailable, cons with this implementation is if images aren't available back to back, the user will think that only 1 image is taking this long to load
-            return;
+            return; //do i even need this?
         }
 
     }
@@ -222,10 +222,11 @@ function Game(){
 
     //If i have time, i should implement:
     //3.Make a blacklist for the civilians
-    //4.add additional sources for civilians to make the image types different
+    //4.add additional sources for civilians to make the image types different and also additional sources for most wanted people. The game is currently too easy
     //5.Figure out if i can do anything to fix the horibble fbi image loading times (maybe i can fetch like 20 images when the user first starts the game so they only have to wait 1 time)
-    //6. Add css, maybe i should just use bootstrap for the game to save time, can i use both bootstrap and tailwind or do i need to remove all my current css to use bootstrap?
     //7. FIGURE OUT HOW TO STOP VSCODE FROM INTERPRETING INDENTATION AS ABSOLUTELY POSITIONED WHEN COPYING CODE
+    //Once i fix problem with loading times add an additional game mode where i display 10 images and the user should pick all people they think is on the fbi list
+
 
     return(
         <>
@@ -235,12 +236,29 @@ function Game(){
                     <button onClick={() => run()}>Start Game</button>
                 )}
             </div> <br />
-            <h3>Current Score: {score}</h3>
+           
 
             {images ? (
                 
+                
                 <div className="flex items-center justify-center flex-col"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY VANILLA CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
                     <h1>Guess who is on the FBI most wanted list</h1>
+                    <h3>Current Score: {score}</h3>
+                    <form onSubmit={submitChoice}>
+                        <label className="cursor-pointer"> {/*setting cursor-pointer on the labels apply it on the input element's text*/}
+                            <input type="radio" name="choice" value="option 1" className="cursor-pointer"></input>  {/*https://www.material-tailwind.com/docs/html/radio-button */}
+                            Person on the left
+                        </label>
+
+                        <label className="cursor-pointer">
+                            <input type="radio" name="choice" value="option 2" className="cursor-pointer"></input>
+                            Person on the right
+                        </label><br />
+
+                        <button type="submit" className="cursor-pointer bg-[#4CAF50] text-white hover:brightness-90 p-3 px-12 mb-4 mt-4 mx-auto flex rounded-full">Submit</button> {/*DAMN mx-auto is really nice, it centers an element but it needs to be a flex or block item that's why added flex */}
+                    </form>
+
+
                     <div className="personContainer flex items-center justify-center ">
 
                         {civilianOnRight ? (
@@ -261,19 +279,7 @@ function Game(){
 
                     </div>
                     
-                    <form onSubmit={submitChoice}>
-                        <label>
-                            <input type="radio" name="choice" value="option 1"></input>
-                            Person on the left
-                        </label>
-
-                        <label>
-                            <input type="radio" name="choice" value="option 2"></input>
-                            Person on the right
-                        </label>
-
-                        <button type="submit">Submit</button>
-                    </form>
+                    
 
                 </div>
             ):(gameStarted &&(
