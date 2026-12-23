@@ -1,17 +1,38 @@
-/*I don't use @import "tailwindcss"; because it includes preflight which changes the default css*/
 @import "tailwindcss/theme";
 @import "tailwindcss/utilities";
 
-/*https://nerdcave.com/tailwind-cheat-sheet so far i like tailwind much more than bootstrap because it's more similar to vanilla css*/
-.personContainer img {
-    width: 768px;
-    height: 761px;
-    object-fit: cover;
+/*https://nerdcave.com/tailwind-cheat-sheet*/
+
+.personContainer{
+    display: flex;
+    align-items: stretch;
+
+    max-width: 800px;
+    width:100%;
+    max-height: 400px;
+    height: 100%;
 }
+
+.person{
+    max-height: 400px;
+    max-width: 400px;
+
+    width:100%;
+    height: 100%;
+
+    /*I can't make the propertions stick when shrinking viewport, i will use bootstrap in future projects*/
+}
+
+
 
 h1, h2, h3{
     text-align: center;
 }
 
-/*don't have time to create advanced css, if i want to add more css i should combine with prebuilt components. I think tailwind has a paid plan for reactive premade css components, might be worth looking into later. found a open source one https://prebuiltui.com/components */
-/*I'll use the navbar from my previous project to save time. I'll just modify it a bit to match the theme*/
+/*https://www.w3schools.com/html/html_responsive.asp */
+
+.startButton{
+    max-width: 300px;
+    width: 100%;
+    height: 50px;
+}

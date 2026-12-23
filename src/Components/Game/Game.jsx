@@ -57,9 +57,6 @@ function Game(){
             if (!totalPages){
                 availablePages = await preflight();
             }
-            //My browser kept sending a request to a seperate page every time i pressed the button because:
-            //1.My getData() parameter was set to "no argument" by default and my if statement further down gets triggered if the default function parameter gets changed: parameter != "no argument". I was confused because i never sent an argument but clicking the button automatically sent the click event as an argument to the function. We can solve this by changing the onclick from onClick={getData} to onClick={() => getData()} this will prevent it from sending an argument in the function call
-            //After fixing the problem describred above, i had a second problem, my requests always returned page 1, the reason is because this condition is triggered: !totalPage, it calls the preflight function but it still uses the old value and not the updated totalPages value, to solve this we can directly return the new value from the preflight function instead of trying to get it from the useState variable
             
             function selectPage(){
                 while (true){
@@ -68,7 +65,7 @@ function Game(){
                         let currentPage = randomPage;
                         setPage(currentPage);
                         setPageBlacklist(previousPages => [...previousPages, currentPage]);
-                        return currentPage;
+                        return currentPage; 
                     }
                 }
             }
@@ -114,7 +111,6 @@ function Game(){
             }
         }
 
-        //i can call a function before creating it but im calling it afterwards incase i forget about it next month, don't want to confuse future me
         let selectedFbi = getData();
         return selectedFbi;
     }
@@ -165,16 +161,15 @@ function Game(){
                 [preloadImage(fbi), preloadImage(civilian)]
             )
 
-            //i don't need to use .then because im using await so errors will be caught by catch and everything i write after the await promise applies to a resolved scenario
+            //i don't need to use .then because im using await so errors will be caught by catch statement and everything i write after the await promise applies to a resolved scenario
             setImages([fbi, civilian]);
 
 
         }
         catch (error){
             console.log(`loading images failed: ${error}`);
-            setImages([null, null]);  //This will output "image not available" on both images even if only image is unavailable but not a big deal tbh, there is no reason to display only 1 image
-            run(); //this will just run a new round if a image is unavailable, cons with this implementation is if images aren't available back to back, the user will think that only 1 image is taking this long to load
-            return; //do i even need this?
+            setImages([null, null]);  
+            run();
         }
 
     }
@@ -218,22 +213,15 @@ function Game(){
 
     }
 
-
-
-    //If i have time, i should implement:
-    //3.Make a blacklist for the civilians
-    //4.add additional sources for civilians to make the image types different and also additional sources for most wanted people. The game is currently too easy
-    //5.Figure out if i can do anything to fix the horibble fbi image loading times (maybe i can fetch like 20 images when the user first starts the game so they only have to wait 1 time)
-    //7. FIGURE OUT HOW TO STOP VSCODE FROM INTERPRETING INDENTATION AS ABSOLUTELY POSITIONED WHEN COPYING CODE
-    //Once i fix problem with loading times add an additional game mode where i display 10 images and the user should pick all people they think is on the fbi list
-
-
     return(
         <>
 
             <div className='buttonContainer flex justify-center'>
                 {!gameStarted &&(
-                    <button onClick={() => run()}>Start Game</button>
+                    <div> 
+                        <h2>Guess which one of the two people are in the FBI most wanted list</h2>
+                        <button className="startButton mx-auto block" onClick={() => run()}>Start Game</button>
+                    </div>
                 )}
             </div> <br />
            
@@ -241,12 +229,12 @@ function Game(){
             {images ? (
                 
                 
-                <div className="flex items-center justify-center flex-col"> {/*DO NOT USE "container" AS A CLASSNAME TO APPLY VANILLA CSS IF YOU USE TAILWIND, apparently container is also a tailwind class, i spent so much time trying to figure out why my stuff didn't take up full viewport width, it was because tailwind was applying some css to the container class*/}
+                <div className="flex items-center justify-center flex-col">
                     <h1>Guess who is on the FBI most wanted list</h1>
                     <h3>Current Score: {score}</h3>
                     <form onSubmit={submitChoice}>
-                        <label className="cursor-pointer"> {/*setting cursor-pointer on the labels apply it on the input element's text*/}
-                            <input type="radio" name="choice" value="option 1" className="cursor-pointer"></input>  {/*https://www.material-tailwind.com/docs/html/radio-button */}
+                        <label className="cursor-pointer">
+                            <input type="radio" name="choice" value="option 1" className="cursor-pointer"></input>
                             Person on the left
                         </label>
 
@@ -255,7 +243,7 @@ function Game(){
                             Person on the right
                         </label><br />
 
-                        <button type="submit" className="cursor-pointer bg-[#4CAF50] text-white hover:brightness-90 p-3 px-12 mb-4 mt-4 mx-auto flex rounded-full">Submit</button> {/*DAMN mx-auto is really nice, it centers an element but it needs to be a flex or block item that's why added flex */}
+                        <button type="submit" className="cursor-pointer bg-[#4CAF50] text-white hover:brightness-90 p-3 px-12 mb-4 mt-4 mx-auto flex rounded-full">Submit</button> {/* mx-auto centers an element but it needs to be applied on a flex or block element*/}
                     </form>
 
 
@@ -264,15 +252,21 @@ function Game(){
                         {civilianOnRight ? (
                             <>
 
-                                <img src={images[0]} alt="Image not available"></img> {/*Using thumb instead of large or original size ensures that images from both sources look equally bad when enlarging, which eliminates a potential side channel*/}
-                                <img src={images[1]} alt="Image not available"></img>
-
                                 
+                                <img className="person" src={images[0]} alt="Image not available"></img> {/*Using thumb instead of large or original size ensures that images from both sources look equally bad when enlarging, which eliminates a potential side channel*/}
+                                <img className="person" src={images[1]} alt="Image not available"></img>
+                                
+                                
+
+
                             </>
                         ) : (
                             <>
-                                <img src={images[1]} alt="Image not available, click next images"></img>
-                                <img src={images[0]} alt="Image not available, click next images"></img>
+
+                               
+                                <img className="person" src={images[1]} alt="Image not available, click next images"></img>
+                                <img className="person" src={images[0]} alt="Image not available, click next images"></img>
+                                
 
                             </>
                         )}
@@ -284,7 +278,7 @@ function Game(){
                 </div>
             ):(gameStarted &&(
                 <div className="personContainer flex items-center justify-center flex-col ">
-                    <h1>Loading Images (It can take a while, i will try to implement a solution in the future)</h1>
+                    <h1>Loading Images (It can take a while)</h1>
                     <img src={loadingGif} alt="loading"></img>
                 </div>
             
